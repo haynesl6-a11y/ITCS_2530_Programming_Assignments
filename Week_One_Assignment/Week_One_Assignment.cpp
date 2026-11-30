@@ -8,6 +8,7 @@
 // Week 07 changes by Youssef Safeh:
 //   1. Added a DesignWeek struct that groups one week of flyer work.
 //   2. The weekly int array is now an array of DesignWeek structs.
+//   3. Added hours spent designing as a new input and income per hour as a new result.
 
 #include <iostream>
 #include <string>
@@ -27,12 +28,14 @@ struct DesignWeek
 {
     int weekNumber;        // 1 to 4
     int flyersCreated;     // flyers finished that week
+    double hoursWorked;    // hours spent designing that week
 };
 
 // Named constants
 const int WEEKS_IN_MONTH = 4;          // size of the array of DesignWeek structs
 const int MAX_FLYERS_PER_WEEK = 100;
 const double MAX_PRICE = 1000.00;
+const double MAX_HOURS_PER_WEEK = 168.0;   // there are 168 hours in a week
 
 const double MONTHLY_INCOME_GOAL = 250.00;   // goal is $250 a month
 const int MAX_FLYERS_FOR_GOAL = 20;          // using 20 flyers or fewer
@@ -58,15 +61,19 @@ void displayBanner();
 string getTextInput(string prompt);
 double getPriceInput(string prompt);
 int getFlyerCountInput(string prompt);
+double getHoursInput(string prompt);
 void fillDesignWeek(DesignWeek& designWeek, int weekNumber);
 void getWeeklyData(DesignWeek designWeeks[], int numWeeks);
 int getMenuChoice();
 bool isValidText(string text);
 bool isValidWholeNumber(int number, int minValue, int maxValue);
 bool isValidPrice(double price);
+bool isValidHours(double hours);
 void showError(string message);
 int calculateTotalFlyers(const DesignWeek designWeeks[], int numWeeks);
+double calculateTotalHours(const DesignWeek designWeeks[], int numWeeks);
 double calculateIncome(int flyers, double pricePerFlyer);
+double calculateIncomePerHour(double income, double hours);
 string getSalesStatus(int totalFlyers, double pricePerFlyer);
 string getGoalStatus(double monthlyIncome, int totalFlyers);
 DesignerLevel recommendLevel(int totalFlyers, double pricePerFlyer);
@@ -204,6 +211,27 @@ int getFlyerCountInput(string prompt)
     return count;
 }
 
+// Reads hours worked until it is a number from 0 to MAX_HOURS_PER_WEEK
+double getHoursInput(string prompt)
+{
+    double hours = 0.0;
+
+    cout << prompt;
+    cin >> hours;
+
+    while (!isValidHours(hours))
+    {
+        cin.clear();
+        cin.ignore(10000, '\n');
+        showError("Enter a number of hours from 0 to 168.");
+        cout << prompt;
+        cin >> hours;
+    }
+
+    cin.ignore(10000, '\n');
+    return hours;
+}
+
 // Fills one DesignWeek struct with the answers for that week.
 // The & means designWeek is the actual struct in the array, not a copy.
 void fillDesignWeek(DesignWeek& designWeek, int weekNumber)
@@ -212,6 +240,14 @@ void fillDesignWeek(DesignWeek& designWeek, int weekNumber)
 
     designWeek.weekNumber = weekNumber;
     designWeek.flyersCreated = getFlyerCountInput("  Flyers created: ");
+    designWeek.hoursWorked = getHoursInput("  Hours spent designing: ");
+
+    // Flyers can't be finished in 0 hours, so ask for the hours again
+    while (designWeek.flyersCreated > 0 && designWeek.hoursWorked == 0.0)
+    {
+        showError("You created flyers this week, so hours must be more than 0.");
+        designWeek.hoursWorked = getHoursInput("  Hours spent designing: ");
+    }
 }
 
 // Fills the array of structs, one week at a time
@@ -274,6 +310,17 @@ bool isValidPrice(double price)
     return price >= 0.0 && price <= MAX_PRICE && cin.peek() == '\n';
 }
 
+// Hours are valid if cin read them, they are from 0 to MAX_HOURS_PER_WEEK, and nothing else was typed
+bool isValidHours(double hours)
+{
+    if (!cin)
+    {
+        return false;
+    }
+
+    return hours >= 0.0 && hours <= MAX_HOURS_PER_WEEK && cin.peek() == '\n';
+}
+
 // Prints an error message in red
 void showError(string message)
 {
@@ -295,10 +342,29 @@ int calculateTotalFlyers(const DesignWeek designWeeks[], int numWeeks)
     return total;
 }
 
+// Adds up the hoursWorked member of every struct in the array
+double calculateTotalHours(const DesignWeek designWeeks[], int numWeeks)
+{
+    double total = 0.0;
+
+    for (int week = 0; week < numWeeks; week++)
+    {
+        total = total + designWeeks[week].hoursWorked;
+    }
+
+    return total;
+}
+
 // Income for a number of flyers
 double calculateIncome(int flyers, double pricePerFlyer)
 {
     return flyers * pricePerFlyer;
+}
+
+// Income earned for each hour of design work (only called when hours is more than 0)
+double calculateIncomePerHour(double income, double hours)
+{
+    return income / hours;
 }
 
 // Paid work requires at least one flyer and a price above zero
@@ -410,6 +476,7 @@ void displayReport(string flyerType, string favoriteColor, double pricePerFlyer,
     const DesignWeek designWeeks[], int numWeeks)
 {
     int totalFlyers = calculateTotalFlyers(designWeeks, numWeeks);
+    double totalHours = calculateTotalHours(designWeeks, numWeeks);
     double monthlyIncome = calculateIncome(totalFlyers, pricePerFlyer);
 
     setConsoleColor(TITLE_COLOR);
@@ -424,19 +491,34 @@ void displayReport(string flyerType, string favoriteColor, double pricePerFlyer,
     cout << endl;
 
     // One row for each DesignWeek struct in the array
-    cout << left << setw(12) << "Week" << right << setw(10) << "Flyers" << setw(14) << "Income ($)" << endl;
+    cout << left << setw(12) << "Week" << right << setw(10) << "Flyers"
+        << setw(10) << "Hours" << setw(14) << "Income ($)" << endl;
     for (int week = 0; week < numWeeks; week++)
     {
         cout << "Week " << left << setw(7) << designWeeks[week].weekNumber
             << right << setw(10) << designWeeks[week].flyersCreated
+            << setw(10) << designWeeks[week].hoursWorked
             << setw(14) << calculateIncome(designWeeks[week].flyersCreated, pricePerFlyer) << endl;
     }
     cout << endl;
 
     cout << left << setw(LABEL_WIDTH) << "Flyers per month:" << totalFlyers << endl;
+    cout << setw(LABEL_WIDTH) << "Hours per month:" << totalHours << endl;
     cout << setw(LABEL_WIDTH) << "Monthly income ($):" << monthlyIncome << endl;
     cout << setw(LABEL_WIDTH) << "Quarterly income ($):" << monthlyIncome * 3 << endl;
     cout << setw(LABEL_WIDTH) << "Yearly income ($):" << monthlyIncome * 12 << endl;
+
+    // Income per hour only makes sense when there were hours worked and money earned
+    if (totalHours > 0.0 && monthlyIncome > 0.0)
+    {
+        cout << setw(LABEL_WIDTH) << "Income per hour ($):"
+            << calculateIncomePerHour(monthlyIncome, totalHours) << endl;
+    }
+    else
+    {
+        cout << setw(LABEL_WIDTH) << "Income per hour ($):" << "N/A" << endl;
+    }
+
     cout << setw(LABEL_WIDTH) << "Sales status:" << getSalesStatus(totalFlyers, pricePerFlyer) << endl;
     cout << setw(LABEL_WIDTH) << "Monthly goal:" << getGoalStatus(monthlyIncome, totalFlyers) << endl;
     cout << setw(LABEL_WIDTH) << "Designer level:"
@@ -449,6 +531,7 @@ void saveReport(string flyerType, string favoriteColor, double pricePerFlyer,
     const DesignWeek designWeeks[], int numWeeks)
 {
     int totalFlyers = calculateTotalFlyers(designWeeks, numWeeks);
+    double totalHours = calculateTotalHours(designWeeks, numWeeks);
     double monthlyIncome = calculateIncome(totalFlyers, pricePerFlyer);
     ofstream outFile;
 
@@ -468,19 +551,33 @@ void saveReport(string flyerType, string favoriteColor, double pricePerFlyer,
     outFile << setw(LABEL_WIDTH) << "Price per flyer ($):" << pricePerFlyer << endl;
     outFile << endl;
 
-    outFile << left << setw(12) << "Week" << right << setw(10) << "Flyers" << setw(14) << "Income ($)" << endl;
+    outFile << left << setw(12) << "Week" << right << setw(10) << "Flyers"
+        << setw(10) << "Hours" << setw(14) << "Income ($)" << endl;
     for (int week = 0; week < numWeeks; week++)
     {
         outFile << "Week " << left << setw(7) << designWeeks[week].weekNumber
             << right << setw(10) << designWeeks[week].flyersCreated
+            << setw(10) << designWeeks[week].hoursWorked
             << setw(14) << calculateIncome(designWeeks[week].flyersCreated, pricePerFlyer) << endl;
     }
     outFile << endl;
 
     outFile << left << setw(LABEL_WIDTH) << "Flyers per month:" << totalFlyers << endl;
+    outFile << setw(LABEL_WIDTH) << "Hours per month:" << totalHours << endl;
     outFile << setw(LABEL_WIDTH) << "Monthly income ($):" << monthlyIncome << endl;
     outFile << setw(LABEL_WIDTH) << "Quarterly income ($):" << monthlyIncome * 3 << endl;
     outFile << setw(LABEL_WIDTH) << "Yearly income ($):" << monthlyIncome * 12 << endl;
+
+    if (totalHours > 0.0 && monthlyIncome > 0.0)
+    {
+        outFile << setw(LABEL_WIDTH) << "Income per hour ($):"
+            << calculateIncomePerHour(monthlyIncome, totalHours) << endl;
+    }
+    else
+    {
+        outFile << setw(LABEL_WIDTH) << "Income per hour ($):" << "N/A" << endl;
+    }
+
     outFile << setw(LABEL_WIDTH) << "Sales status:" << getSalesStatus(totalFlyers, pricePerFlyer) << endl;
     outFile << setw(LABEL_WIDTH) << "Monthly goal:" << getGoalStatus(monthlyIncome, totalFlyers) << endl;
     outFile << setw(LABEL_WIDTH) << "Designer level:"
