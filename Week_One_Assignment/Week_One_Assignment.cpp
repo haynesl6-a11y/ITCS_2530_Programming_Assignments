@@ -5,6 +5,9 @@
 //   2. Moved the code into functions.
 //   3. Invalid input now asks again instead of ending the program.
 //   4. Added console colors, a DesignerLevel enum, and a weekly flyer array.
+// Week 07 changes by Youssef Safeh:
+//   1. Added a DesignWeek struct that groups one week of flyer work.
+//   2. The weekly int array is now an array of DesignWeek structs.
 
 #include <iostream>
 #include <string>
@@ -17,8 +20,17 @@ using namespace std;
 // Designer skill level, picked from the number of flyers and the price
 enum DesignerLevel { BEGINNER, INTERMEDIATE, PRO };
 
+// One week of flyer work.
+// The struct type is defined here (globally), but every DesignWeek
+// variable is declared inside a function (locally).
+struct DesignWeek
+{
+    int weekNumber;        // 1 to 4
+    int flyersCreated;     // flyers finished that week
+};
+
 // Named constants
-const int WEEKS_IN_MONTH = 4;          // size of the weekly flyer array
+const int WEEKS_IN_MONTH = 4;          // size of the array of DesignWeek structs
 const int MAX_FLYERS_PER_WEEK = 100;
 const double MAX_PRICE = 1000.00;
 
@@ -45,13 +57,15 @@ void setConsoleColor(int colorCode);
 void displayBanner();
 string getTextInput(string prompt);
 double getPriceInput(string prompt);
-void getWeeklyFlyerCounts(int weeklyFlyers[], int numWeeks);
+int getFlyerCountInput(string prompt);
+void fillDesignWeek(DesignWeek& designWeek, int weekNumber);
+void getWeeklyData(DesignWeek designWeeks[], int numWeeks);
 int getMenuChoice();
 bool isValidText(string text);
 bool isValidWholeNumber(int number, int minValue, int maxValue);
 bool isValidPrice(double price);
 void showError(string message);
-int calculateTotalFlyers(const int weeklyFlyers[], int numWeeks);
+int calculateTotalFlyers(const DesignWeek designWeeks[], int numWeeks);
 double calculateIncome(int flyers, double pricePerFlyer);
 string getSalesStatus(int totalFlyers, double pricePerFlyer);
 string getGoalStatus(double monthlyIncome, int totalFlyers);
@@ -60,16 +74,16 @@ string levelToString(DesignerLevel level);
 void displayRecommendation(DesignerLevel level);
 void displayMenu();
 void displayReport(string flyerType, string favoriteColor, double pricePerFlyer,
-    const int weeklyFlyers[], int numWeeks);
+    const DesignWeek designWeeks[], int numWeeks);
 void saveReport(string flyerType, string favoriteColor, double pricePerFlyer,
-    const int weeklyFlyers[], int numWeeks);
+    const DesignWeek designWeeks[], int numWeeks);
 
 int main()
 {
     string flyerType;
     string favoriteColor;
     double pricePerFlyer = 0.0;
-    int weeklyFlyers[WEEKS_IN_MONTH] = { 0 };   // flyers made each week, starts at 0
+    DesignWeek designWeeks[WEEKS_IN_MONTH] = {};   // one struct per week, every member starts at 0
     int menuChoice = 0;
 
     cout << fixed << setprecision(2);
@@ -80,7 +94,7 @@ int main()
     flyerType = getTextInput("What type of flyers do you create? ");
     favoriteColor = getTextInput("What is your favorite design color? ");
     pricePerFlyer = getPriceInput("How much do you charge per flyer? Enter the price without a $: ");
-    getWeeklyFlyerCounts(weeklyFlyers, WEEKS_IN_MONTH);
+    getWeeklyData(designWeeks, WEEKS_IN_MONTH);
 
     // Show the menu at least once and repeat until the user quits
     do
@@ -91,16 +105,16 @@ int main()
         switch (menuChoice)
         {
         case 1:
-            displayReport(flyerType, favoriteColor, pricePerFlyer, weeklyFlyers, WEEKS_IN_MONTH);
+            displayReport(flyerType, favoriteColor, pricePerFlyer, designWeeks, WEEKS_IN_MONTH);
             break;
 
         case 2:
             displayRecommendation(recommendLevel(
-                calculateTotalFlyers(weeklyFlyers, WEEKS_IN_MONTH), pricePerFlyer));
+                calculateTotalFlyers(designWeeks, WEEKS_IN_MONTH), pricePerFlyer));
             break;
 
         case 3:
-            saveReport(flyerType, favoriteColor, pricePerFlyer, weeklyFlyers, WEEKS_IN_MONTH);
+            saveReport(flyerType, favoriteColor, pricePerFlyer, designWeeks, WEEKS_IN_MONTH);
             break;
 
         case 4:
@@ -169,30 +183,45 @@ double getPriceInput(string prompt)
     return price;
 }
 
-// Fills the array with the number of flyers made each week
-void getWeeklyFlyerCounts(int weeklyFlyers[], int numWeeks)
+// Reads a flyer count until it is a whole number from 0 to MAX_FLYERS_PER_WEEK
+int getFlyerCountInput(string prompt)
 {
     int count = 0;
 
-    cout << "Enter how many flyers you created each week this month." << endl;
+    cout << prompt;
+    cin >> count;
+
+    while (!isValidWholeNumber(count, 0, MAX_FLYERS_PER_WEEK))
+    {
+        cin.clear();
+        cin.ignore(10000, '\n');
+        showError("Enter a whole number from 0 to 100.");
+        cout << prompt;
+        cin >> count;
+    }
+
+    cin.ignore(10000, '\n');
+    return count;
+}
+
+// Fills one DesignWeek struct with the answers for that week.
+// The & means designWeek is the actual struct in the array, not a copy.
+void fillDesignWeek(DesignWeek& designWeek, int weekNumber)
+{
+    cout << "Week " << weekNumber << ":" << endl;
+
+    designWeek.weekNumber = weekNumber;
+    designWeek.flyersCreated = getFlyerCountInput("  Flyers created: ");
+}
+
+// Fills the array of structs, one week at a time
+void getWeeklyData(DesignWeek designWeeks[], int numWeeks)
+{
+    cout << "Enter your flyer work for each week this month." << endl;
 
     for (int week = 0; week < numWeeks; week++)
     {
-        cout << "Week " << (week + 1) << ": ";
-        cin >> count;
-
-        // Keep asking until the count is a whole number from 0 to 100
-        while (!isValidWholeNumber(count, 0, MAX_FLYERS_PER_WEEK))
-        {
-            cin.clear();
-            cin.ignore(10000, '\n');
-            showError("Enter a whole number from 0 to 100.");
-            cout << "Week " << (week + 1) << ": ";
-            cin >> count;
-        }
-        cin.ignore(10000, '\n');
-
-        weeklyFlyers[week] = count;   // store the valid count in the array
+        fillDesignWeek(designWeeks[week], week + 1);   // index 0 is Week 1
     }
 }
 
@@ -253,14 +282,14 @@ void showError(string message)
     setConsoleColor(NORMAL_COLOR);
 }
 
-// Adds up all the weekly counts in the array
-int calculateTotalFlyers(const int weeklyFlyers[], int numWeeks)
+// Adds up the flyersCreated member of every struct in the array
+int calculateTotalFlyers(const DesignWeek designWeeks[], int numWeeks)
 {
     int total = 0;
 
     for (int week = 0; week < numWeeks; week++)
     {
-        total = total + weeklyFlyers[week];
+        total = total + designWeeks[week].flyersCreated;
     }
 
     return total;
@@ -378,9 +407,9 @@ void displayMenu()
 
 // Prints the summary table on the screen
 void displayReport(string flyerType, string favoriteColor, double pricePerFlyer,
-    const int weeklyFlyers[], int numWeeks)
+    const DesignWeek designWeeks[], int numWeeks)
 {
-    int totalFlyers = calculateTotalFlyers(weeklyFlyers, numWeeks);
+    int totalFlyers = calculateTotalFlyers(designWeeks, numWeeks);
     double monthlyIncome = calculateIncome(totalFlyers, pricePerFlyer);
 
     setConsoleColor(TITLE_COLOR);
@@ -394,13 +423,13 @@ void displayReport(string flyerType, string favoriteColor, double pricePerFlyer,
     cout << setw(LABEL_WIDTH) << "Price per flyer ($):" << pricePerFlyer << endl;
     cout << endl;
 
-    // One row for each week in the array
+    // One row for each DesignWeek struct in the array
     cout << left << setw(12) << "Week" << right << setw(10) << "Flyers" << setw(14) << "Income ($)" << endl;
     for (int week = 0; week < numWeeks; week++)
     {
-        cout << "Week " << left << setw(7) << (week + 1)
-            << right << setw(10) << weeklyFlyers[week]
-            << setw(14) << calculateIncome(weeklyFlyers[week], pricePerFlyer) << endl;
+        cout << "Week " << left << setw(7) << designWeeks[week].weekNumber
+            << right << setw(10) << designWeeks[week].flyersCreated
+            << setw(14) << calculateIncome(designWeeks[week].flyersCreated, pricePerFlyer) << endl;
     }
     cout << endl;
 
@@ -417,9 +446,9 @@ void displayReport(string flyerType, string favoriteColor, double pricePerFlyer,
 
 // Saves the same summary table to report.txt
 void saveReport(string flyerType, string favoriteColor, double pricePerFlyer,
-    const int weeklyFlyers[], int numWeeks)
+    const DesignWeek designWeeks[], int numWeeks)
 {
-    int totalFlyers = calculateTotalFlyers(weeklyFlyers, numWeeks);
+    int totalFlyers = calculateTotalFlyers(designWeeks, numWeeks);
     double monthlyIncome = calculateIncome(totalFlyers, pricePerFlyer);
     ofstream outFile;
 
@@ -442,9 +471,9 @@ void saveReport(string flyerType, string favoriteColor, double pricePerFlyer,
     outFile << left << setw(12) << "Week" << right << setw(10) << "Flyers" << setw(14) << "Income ($)" << endl;
     for (int week = 0; week < numWeeks; week++)
     {
-        outFile << "Week " << left << setw(7) << (week + 1)
-            << right << setw(10) << weeklyFlyers[week]
-            << setw(14) << calculateIncome(weeklyFlyers[week], pricePerFlyer) << endl;
+        outFile << "Week " << left << setw(7) << designWeeks[week].weekNumber
+            << right << setw(10) << designWeeks[week].flyersCreated
+            << setw(14) << calculateIncome(designWeeks[week].flyersCreated, pricePerFlyer) << endl;
     }
     outFile << endl;
 
