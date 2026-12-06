@@ -9,6 +9,13 @@
 //   1. Added a DesignWeek struct that groups one week of flyer work.
 //   2. The weekly int array is now an array of DesignWeek structs.
 //   3. Added hours spent designing as a new input and income per hour as a new result.
+// Week 08 changes by Youssef Safeh:
+//   1. Added a DesignSurvey class. The survey answers are now private member variables.
+//   2. The DesignWeek struct is now defined inside the class, and the array of
+//      DesignWeek structs is a member variable of the class.
+//   3. The functions are now member functions of the class, so they no longer need
+//      long parameter lists to pass the survey data around.
+//   4. main() creates one DesignSurvey object and calls its member functions.
 
 #include <iostream>
 #include <string>
@@ -20,16 +27,6 @@ using namespace std;
 
 // Designer skill level, picked from the number of flyers and the price
 enum DesignerLevel { BEGINNER, INTERMEDIATE, PRO };
-
-// One week of flyer work.
-// The struct type is defined here (globally), but every DesignWeek
-// variable is declared inside a function (locally).
-struct DesignWeek
-{
-    int weekNumber;        // 1 to 4
-    int flyersCreated;     // flyers finished that week
-    double hoursWorked;    // hours spent designing that week
-};
 
 // Named constants
 const int WEEKS_IN_MONTH = 4;          // size of the array of DesignWeek structs
@@ -55,73 +52,98 @@ const int MENU_COLOR = 14;      // yellow
 const int GOOD_COLOR = 10;      // light green
 const int ERROR_TEXT_COLOR = 12;  // light red
 
-// Function prototypes
-void setConsoleColor(int colorCode);
-void displayBanner();
-string getTextInput(string prompt);
-double getPriceInput(string prompt);
-int getFlyerCountInput(string prompt);
-double getHoursInput(string prompt);
-void fillDesignWeek(DesignWeek& designWeek, int weekNumber);
-void getWeeklyData(DesignWeek designWeeks[], int numWeeks);
-int getMenuChoice();
-bool isValidText(string text);
-bool isValidWholeNumber(int number, int minValue, int maxValue);
-bool isValidPrice(double price);
-bool isValidHours(double hours);
-void showError(string message);
-int calculateTotalFlyers(const DesignWeek designWeeks[], int numWeeks);
-double calculateTotalHours(const DesignWeek designWeeks[], int numWeeks);
-double calculateIncome(int flyers, double pricePerFlyer);
-double calculateIncomePerHour(double income, double hours);
-string getSalesStatus(int totalFlyers, double pricePerFlyer);
-string getGoalStatus(double monthlyIncome, int totalFlyers);
-DesignerLevel recommendLevel(int totalFlyers, double pricePerFlyer);
-string levelToString(DesignerLevel level);
-void displayRecommendation(DesignerLevel level);
-void displayMenu();
-void displayReport(string flyerType, string favoriteColor, double pricePerFlyer,
-    const DesignWeek designWeeks[], int numWeeks);
-void saveReport(string flyerType, string favoriteColor, double pricePerFlyer,
-    const DesignWeek designWeeks[], int numWeeks);
+// One designer's survey: their answers, their weekly flyer work,
+// and every function that collects, checks, calculates, or prints that data.
+// Functions marked const only read the member variables and never change them.
+class DesignSurvey
+{
+public:
+    DesignSurvey();   // constructor: starts every member variable empty or at 0
+
+    // Display functions that main() calls
+    void displayBanner() const;
+    void displayMenu() const;
+    int getMenuChoice() const;
+
+    // Collects all of the survey answers and stores them in the member variables
+    void collectInput();
+
+    // Calculations
+    int calculateTotalFlyers() const;
+    double calculateTotalHours() const;
+    double calculateMonthlyIncome() const;
+    double calculateIncomePerHour() const;
+    DesignerLevel recommendLevel() const;
+
+    // Output
+    void displayReport() const;
+    void displayRecommendation() const;
+    void saveReport() const;
+
+private:
+    // One week of flyer work.
+    // The struct is defined inside the class because only the class uses it.
+    struct DesignWeek
+    {
+        int weekNumber;        // 1 to 4
+        int flyersCreated;     // flyers finished that week
+        double hoursWorked;    // hours spent designing that week
+    };
+
+    // Member variables (private, so only member functions can change them)
+    string flyerType;
+    string favoriteColor;
+    double pricePerFlyer;
+    DesignWeek designWeeks[WEEKS_IN_MONTH];   // array of structs, one per week
+
+    // Helper functions used only inside the class
+    void setConsoleColor(int colorCode) const;
+    void showError(string message) const;
+    string getTextInput(string prompt) const;
+    double getPriceInput(string prompt) const;
+    int getFlyerCountInput(string prompt) const;
+    double getHoursInput(string prompt) const;
+    void fillDesignWeek(DesignWeek& designWeek, int weekNumber);
+    bool isValidText(string text) const;
+    bool isValidWholeNumber(int number, int minValue, int maxValue) const;
+    bool isValidPrice(double price) const;
+    bool isValidHours(double hours) const;
+    double calculateIncome(int flyers) const;
+    string getSalesStatus() const;
+    string getGoalStatus() const;
+    string levelToString(DesignerLevel level) const;
+};
 
 int main()
 {
-    string flyerType;
-    string favoriteColor;
-    double pricePerFlyer = 0.0;
-    DesignWeek designWeeks[WEEKS_IN_MONTH] = {};   // one struct per week, every member starts at 0
+    DesignSurvey survey;   // the one DesignSurvey object, declared locally
     int menuChoice = 0;
 
     cout << fixed << setprecision(2);
 
-    displayBanner();
+    survey.displayBanner();
 
-    // Collect input (each function keeps asking until the input is valid)
-    flyerType = getTextInput("What type of flyers do you create? ");
-    favoriteColor = getTextInput("What is your favorite design color? ");
-    pricePerFlyer = getPriceInput("How much do you charge per flyer? Enter the price without a $: ");
-    getWeeklyData(designWeeks, WEEKS_IN_MONTH);
+    // Collect input (keeps asking until every answer is valid)
+    survey.collectInput();
 
     // Show the menu at least once and repeat until the user quits
     do
     {
-        displayMenu();
-        menuChoice = getMenuChoice();
+        survey.displayMenu();
+        menuChoice = survey.getMenuChoice();
 
         switch (menuChoice)
         {
         case 1:
-            displayReport(flyerType, favoriteColor, pricePerFlyer, designWeeks, WEEKS_IN_MONTH);
+            survey.displayReport();
             break;
 
         case 2:
-            displayRecommendation(recommendLevel(
-                calculateTotalFlyers(designWeeks, WEEKS_IN_MONTH), pricePerFlyer));
+            survey.displayRecommendation();
             break;
 
         case 3:
-            saveReport(flyerType, favoriteColor, pricePerFlyer, designWeeks, WEEKS_IN_MONTH);
+            survey.saveReport();
             break;
 
         case 4:
@@ -130,19 +152,35 @@ int main()
         }
     } while (menuChoice != MENU_QUIT);
 
-    setConsoleColor(NORMAL_COLOR);
     return 0;
 }
 
+// Constructor: runs automatically when the DesignSurvey object is created
+DesignSurvey::DesignSurvey()
+{
+    flyerType = "";
+    favoriteColor = "";
+    pricePerFlyer = 0.0;
+
+    for (int week = 0; week < WEEKS_IN_MONTH; week++)
+    {
+        designWeeks[week].weekNumber = week + 1;   // index 0 is Week 1
+        designWeeks[week].flyersCreated = 0;
+        designWeeks[week].hoursWorked = 0.0;
+    }
+
+    setConsoleColor(NORMAL_COLOR);
+}
+
 // Changes the color of the text printed after this call
-void setConsoleColor(int colorCode)
+void DesignSurvey::setConsoleColor(int colorCode) const
 {
     HANDLE consoleHandle = GetStdHandle(STD_OUTPUT_HANDLE);
     SetConsoleTextAttribute(consoleHandle, colorCode);
 }
 
 // Prints the welcome banner
-void displayBanner()
+void DesignSurvey::displayBanner() const
 {
     setConsoleColor(TITLE_COLOR);
     cout << "--------------------------------------------" << endl;
@@ -151,8 +189,24 @@ void displayBanner()
     setConsoleColor(NORMAL_COLOR);
 }
 
+// Asks every survey question and stores the answers in the member variables
+void DesignSurvey::collectInput()
+{
+    flyerType = getTextInput("What type of flyers do you create? ");
+    favoriteColor = getTextInput("What is your favorite design color? ");
+    pricePerFlyer = getPriceInput("How much do you charge per flyer? Enter the price without a $: ");
+
+    cout << "Enter your flyer work for each week this month." << endl;
+
+    // Fills the array of structs, one week at a time
+    for (int week = 0; week < WEEKS_IN_MONTH; week++)
+    {
+        fillDesignWeek(designWeeks[week], week + 1);   // index 0 is Week 1
+    }
+}
+
 // Reads a full line of text (spaces allowed) until it is not empty
-string getTextInput(string prompt)
+string DesignSurvey::getTextInput(string prompt) const
 {
     string text;
 
@@ -170,7 +224,7 @@ string getTextInput(string prompt)
 }
 
 // Reads a price until it is a number from 0 to MAX_PRICE
-double getPriceInput(string prompt)
+double DesignSurvey::getPriceInput(string prompt) const
 {
     double price = 0.0;
 
@@ -191,7 +245,7 @@ double getPriceInput(string prompt)
 }
 
 // Reads a flyer count until it is a whole number from 0 to MAX_FLYERS_PER_WEEK
-int getFlyerCountInput(string prompt)
+int DesignSurvey::getFlyerCountInput(string prompt) const
 {
     int count = 0;
 
@@ -212,7 +266,7 @@ int getFlyerCountInput(string prompt)
 }
 
 // Reads hours worked until it is a number from 0 to MAX_HOURS_PER_WEEK
-double getHoursInput(string prompt)
+double DesignSurvey::getHoursInput(string prompt) const
 {
     double hours = 0.0;
 
@@ -234,7 +288,7 @@ double getHoursInput(string prompt)
 
 // Fills one DesignWeek struct with the answers for that week.
 // The & means designWeek is the actual struct in the array, not a copy.
-void fillDesignWeek(DesignWeek& designWeek, int weekNumber)
+void DesignSurvey::fillDesignWeek(DesignWeek& designWeek, int weekNumber)
 {
     cout << "Week " << weekNumber << ":" << endl;
 
@@ -250,19 +304,8 @@ void fillDesignWeek(DesignWeek& designWeek, int weekNumber)
     }
 }
 
-// Fills the array of structs, one week at a time
-void getWeeklyData(DesignWeek designWeeks[], int numWeeks)
-{
-    cout << "Enter your flyer work for each week this month." << endl;
-
-    for (int week = 0; week < numWeeks; week++)
-    {
-        fillDesignWeek(designWeeks[week], week + 1);   // index 0 is Week 1
-    }
-}
-
 // Reads a menu choice until it is a whole number from 1 to 4
-int getMenuChoice()
+int DesignSurvey::getMenuChoice() const
 {
     int choice = 0;
 
@@ -283,13 +326,13 @@ int getMenuChoice()
 }
 
 // Text is valid if it is not empty
-bool isValidText(string text)
+bool DesignSurvey::isValidText(string text) const
 {
     return text.length() > 0;
 }
 
 // A whole number is valid if cin read it, it is in range, and nothing else was typed
-bool isValidWholeNumber(int number, int minValue, int maxValue)
+bool DesignSurvey::isValidWholeNumber(int number, int minValue, int maxValue) const
 {
     if (!cin)
     {
@@ -300,7 +343,7 @@ bool isValidWholeNumber(int number, int minValue, int maxValue)
 }
 
 // A price is valid if cin read it, it is from 0 to MAX_PRICE, and nothing else was typed
-bool isValidPrice(double price)
+bool DesignSurvey::isValidPrice(double price) const
 {
     if (!cin)
     {
@@ -311,7 +354,7 @@ bool isValidPrice(double price)
 }
 
 // Hours are valid if cin read them, they are from 0 to MAX_HOURS_PER_WEEK, and nothing else was typed
-bool isValidHours(double hours)
+bool DesignSurvey::isValidHours(double hours) const
 {
     if (!cin)
     {
@@ -322,7 +365,7 @@ bool isValidHours(double hours)
 }
 
 // Prints an error message in red
-void showError(string message)
+void DesignSurvey::showError(string message) const
 {
     setConsoleColor(ERROR_TEXT_COLOR);
     cout << "Invalid input. " << message << endl;
@@ -330,11 +373,11 @@ void showError(string message)
 }
 
 // Adds up the flyersCreated member of every struct in the array
-int calculateTotalFlyers(const DesignWeek designWeeks[], int numWeeks)
+int DesignSurvey::calculateTotalFlyers() const
 {
     int total = 0;
 
-    for (int week = 0; week < numWeeks; week++)
+    for (int week = 0; week < WEEKS_IN_MONTH; week++)
     {
         total = total + designWeeks[week].flyersCreated;
     }
@@ -343,11 +386,11 @@ int calculateTotalFlyers(const DesignWeek designWeeks[], int numWeeks)
 }
 
 // Adds up the hoursWorked member of every struct in the array
-double calculateTotalHours(const DesignWeek designWeeks[], int numWeeks)
+double DesignSurvey::calculateTotalHours() const
 {
     double total = 0.0;
 
-    for (int week = 0; week < numWeeks; week++)
+    for (int week = 0; week < WEEKS_IN_MONTH; week++)
     {
         total = total + designWeeks[week].hoursWorked;
     }
@@ -355,22 +398,38 @@ double calculateTotalHours(const DesignWeek designWeeks[], int numWeeks)
     return total;
 }
 
-// Income for a number of flyers
-double calculateIncome(int flyers, double pricePerFlyer)
+// Income for a number of flyers at this designer's price
+double DesignSurvey::calculateIncome(int flyers) const
 {
     return flyers * pricePerFlyer;
 }
 
-// Income earned for each hour of design work (only called when hours is more than 0)
-double calculateIncomePerHour(double income, double hours)
+// Income for all the flyers created this month
+double DesignSurvey::calculateMonthlyIncome() const
 {
-    return income / hours;
+    return calculateIncome(calculateTotalFlyers());
+}
+
+// Income earned for each hour of design work.
+// Returns 0 when no hours were worked so the program never divides by zero.
+double DesignSurvey::calculateIncomePerHour() const
+{
+    double totalHours = calculateTotalHours();
+
+    if (totalHours > 0.0)
+    {
+        return calculateMonthlyIncome() / totalHours;
+    }
+    else
+    {
+        return 0.0;
+    }
 }
 
 // Paid work requires at least one flyer and a price above zero
-string getSalesStatus(int totalFlyers, double pricePerFlyer)
+string DesignSurvey::getSalesStatus() const
 {
-    if (totalFlyers > 0 && pricePerFlyer > 0.0)
+    if (calculateTotalFlyers() > 0 && pricePerFlyer > 0.0)
     {
         return "Paid flyer work";
     }
@@ -381,9 +440,9 @@ string getSalesStatus(int totalFlyers, double pricePerFlyer)
 }
 
 // The goal is met when income is at least $250 and flyers are 20 or fewer
-string getGoalStatus(double monthlyIncome, int totalFlyers)
+string DesignSurvey::getGoalStatus() const
 {
-    if (monthlyIncome >= MONTHLY_INCOME_GOAL && totalFlyers <= MAX_FLYERS_FOR_GOAL)
+    if (calculateMonthlyIncome() >= MONTHLY_INCOME_GOAL && calculateTotalFlyers() <= MAX_FLYERS_FOR_GOAL)
     {
         return "Goal met";
     }
@@ -394,8 +453,9 @@ string getGoalStatus(double monthlyIncome, int totalFlyers)
 }
 
 // Picks a designer level from the monthly flyers and the price
-DesignerLevel recommendLevel(int totalFlyers, double pricePerFlyer)
+DesignerLevel DesignSurvey::recommendLevel() const
 {
+    int totalFlyers = calculateTotalFlyers();
     DesignerLevel level = BEGINNER;
 
     if (totalFlyers >= PRO_MIN_FLYERS && pricePerFlyer >= PRO_MIN_PRICE)
@@ -415,7 +475,7 @@ DesignerLevel recommendLevel(int totalFlyers, double pricePerFlyer)
 }
 
 // Converts the enum value to text
-string levelToString(DesignerLevel level)
+string DesignSurvey::levelToString(DesignerLevel level) const
 {
     switch (level)
     {
@@ -431,9 +491,9 @@ string levelToString(DesignerLevel level)
 }
 
 // Prints the recommended level in a different color for each level
-void displayRecommendation(DesignerLevel level)
+void DesignSurvey::displayRecommendation() const
 {
-    switch (level)
+    switch (recommendLevel())
     {
     case BEGINNER:
         setConsoleColor(MENU_COLOR);
@@ -459,7 +519,7 @@ void displayRecommendation(DesignerLevel level)
 }
 
 // Prints the menu
-void displayMenu()
+void DesignSurvey::displayMenu() const
 {
     setConsoleColor(MENU_COLOR);
     cout << endl;
@@ -472,12 +532,11 @@ void displayMenu()
 }
 
 // Prints the summary table on the screen
-void displayReport(string flyerType, string favoriteColor, double pricePerFlyer,
-    const DesignWeek designWeeks[], int numWeeks)
+void DesignSurvey::displayReport() const
 {
-    int totalFlyers = calculateTotalFlyers(designWeeks, numWeeks);
-    double totalHours = calculateTotalHours(designWeeks, numWeeks);
-    double monthlyIncome = calculateIncome(totalFlyers, pricePerFlyer);
+    int totalFlyers = calculateTotalFlyers();
+    double totalHours = calculateTotalHours();
+    double monthlyIncome = calculateMonthlyIncome();
 
     setConsoleColor(TITLE_COLOR);
     cout << endl;
@@ -493,12 +552,12 @@ void displayReport(string flyerType, string favoriteColor, double pricePerFlyer,
     // One row for each DesignWeek struct in the array
     cout << left << setw(12) << "Week" << right << setw(10) << "Flyers"
         << setw(10) << "Hours" << setw(14) << "Income ($)" << endl;
-    for (int week = 0; week < numWeeks; week++)
+    for (int week = 0; week < WEEKS_IN_MONTH; week++)
     {
         cout << "Week " << left << setw(7) << designWeeks[week].weekNumber
             << right << setw(10) << designWeeks[week].flyersCreated
             << setw(10) << designWeeks[week].hoursWorked
-            << setw(14) << calculateIncome(designWeeks[week].flyersCreated, pricePerFlyer) << endl;
+            << setw(14) << calculateIncome(designWeeks[week].flyersCreated) << endl;
     }
     cout << endl;
 
@@ -511,28 +570,25 @@ void displayReport(string flyerType, string favoriteColor, double pricePerFlyer,
     // Income per hour only makes sense when there were hours worked and money earned
     if (totalHours > 0.0 && monthlyIncome > 0.0)
     {
-        cout << setw(LABEL_WIDTH) << "Income per hour ($):"
-            << calculateIncomePerHour(monthlyIncome, totalHours) << endl;
+        cout << setw(LABEL_WIDTH) << "Income per hour ($):" << calculateIncomePerHour() << endl;
     }
     else
     {
         cout << setw(LABEL_WIDTH) << "Income per hour ($):" << "N/A" << endl;
     }
 
-    cout << setw(LABEL_WIDTH) << "Sales status:" << getSalesStatus(totalFlyers, pricePerFlyer) << endl;
-    cout << setw(LABEL_WIDTH) << "Monthly goal:" << getGoalStatus(monthlyIncome, totalFlyers) << endl;
-    cout << setw(LABEL_WIDTH) << "Designer level:"
-        << levelToString(recommendLevel(totalFlyers, pricePerFlyer)) << endl;
+    cout << setw(LABEL_WIDTH) << "Sales status:" << getSalesStatus() << endl;
+    cout << setw(LABEL_WIDTH) << "Monthly goal:" << getGoalStatus() << endl;
+    cout << setw(LABEL_WIDTH) << "Designer level:" << levelToString(recommendLevel()) << endl;
     cout << "--------------------------------------------" << endl;
 }
 
 // Saves the same summary table to report.txt
-void saveReport(string flyerType, string favoriteColor, double pricePerFlyer,
-    const DesignWeek designWeeks[], int numWeeks)
+void DesignSurvey::saveReport() const
 {
-    int totalFlyers = calculateTotalFlyers(designWeeks, numWeeks);
-    double totalHours = calculateTotalHours(designWeeks, numWeeks);
-    double monthlyIncome = calculateIncome(totalFlyers, pricePerFlyer);
+    int totalFlyers = calculateTotalFlyers();
+    double totalHours = calculateTotalHours();
+    double monthlyIncome = calculateMonthlyIncome();
     ofstream outFile;
 
     outFile.open("report.txt");
@@ -553,12 +609,12 @@ void saveReport(string flyerType, string favoriteColor, double pricePerFlyer,
 
     outFile << left << setw(12) << "Week" << right << setw(10) << "Flyers"
         << setw(10) << "Hours" << setw(14) << "Income ($)" << endl;
-    for (int week = 0; week < numWeeks; week++)
+    for (int week = 0; week < WEEKS_IN_MONTH; week++)
     {
         outFile << "Week " << left << setw(7) << designWeeks[week].weekNumber
             << right << setw(10) << designWeeks[week].flyersCreated
             << setw(10) << designWeeks[week].hoursWorked
-            << setw(14) << calculateIncome(designWeeks[week].flyersCreated, pricePerFlyer) << endl;
+            << setw(14) << calculateIncome(designWeeks[week].flyersCreated) << endl;
     }
     outFile << endl;
 
@@ -570,18 +626,16 @@ void saveReport(string flyerType, string favoriteColor, double pricePerFlyer,
 
     if (totalHours > 0.0 && monthlyIncome > 0.0)
     {
-        outFile << setw(LABEL_WIDTH) << "Income per hour ($):"
-            << calculateIncomePerHour(monthlyIncome, totalHours) << endl;
+        outFile << setw(LABEL_WIDTH) << "Income per hour ($):" << calculateIncomePerHour() << endl;
     }
     else
     {
         outFile << setw(LABEL_WIDTH) << "Income per hour ($):" << "N/A" << endl;
     }
 
-    outFile << setw(LABEL_WIDTH) << "Sales status:" << getSalesStatus(totalFlyers, pricePerFlyer) << endl;
-    outFile << setw(LABEL_WIDTH) << "Monthly goal:" << getGoalStatus(monthlyIncome, totalFlyers) << endl;
-    outFile << setw(LABEL_WIDTH) << "Designer level:"
-        << levelToString(recommendLevel(totalFlyers, pricePerFlyer)) << endl;
+    outFile << setw(LABEL_WIDTH) << "Sales status:" << getSalesStatus() << endl;
+    outFile << setw(LABEL_WIDTH) << "Monthly goal:" << getGoalStatus() << endl;
+    outFile << setw(LABEL_WIDTH) << "Designer level:" << levelToString(recommendLevel()) << endl;
     outFile << "--------------------------------------------" << endl;
 
     outFile.close();
